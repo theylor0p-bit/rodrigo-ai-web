@@ -1,0 +1,53 @@
+
+name: Publish Rodrigo AI Web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract website
+        run: |
+          mkdir -p extracted public
+          unzip -q Rodrigo-AI-Web-PWA-v1.zip -d extracted
+          INDEX=$(find extracted -type f -name index.html -print -quit)
+          if [ -z "$INDEX" ]; then
+            echo "No se encontró index.html"
+            exit 1
+          fi
+          cp -R "$(dirname "$INDEX")"/. public/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
